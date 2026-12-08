@@ -1,0 +1,8 @@
+{
+  "name": "hoc-tap-cap-2-library",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/blobs": "^8.1.0"
+  }
+}
