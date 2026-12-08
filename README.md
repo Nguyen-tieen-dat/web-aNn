@@ -7,7 +7,6 @@ Bản này đã bỏ toàn bộ danh sách tài liệu mẫu. Tài liệu đư�
 Tạo các biến môi trường trong **Netlify → Site configuration → Environment variables**:
 
 - `ADMIN_USERNAME` = `admin`
-- `ADMIN_KEY` = `225201225`
 - `DOCS_MAX_BYTES` = `5242880` (tuỳ chọn; mặc định 5 MiB, để dưới giới hạn request của Functions)
 
 Không ghi mật khẩu vào mã nguồn. Khi muốn đổi mật khẩu, thay giá trị `ADMIN_KEY` trên Netlify rồi deploy lại. Tên đăng nhập có thể đổi bằng `ADMIN_USERNAME`.
