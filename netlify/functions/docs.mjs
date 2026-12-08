@@ -2,6 +2,9 @@ import { getStore } from "@netlify/blobs";
 
 const store = getStore("learning-documents");
 const INDEX_KEY = "docs:index";
+const VISITS_KEY = "visits:log";
+const VISIT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
+const MAX_VISITS = 2000;
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
   status,
@@ -24,11 +27,36 @@ function isAdmin(request) {
 function safeFilename(name) {
   return String(name || "tai-lieu").replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 180);
 }
+async function readVisits() {
+  const cutoff = Date.now() - VISIT_RETENTION_MS;
+  const visits = (await store.get(VISITS_KEY, { type: "json" })) || [];
+  return visits.filter((v) => Number(v.at) >= cutoff).slice(0, MAX_VISITS);
+}
+async function handleVisits(request) {
+  if (request.method === "GET") {
+    if (!isAdmin(request)) return json({ error: "forbidden" }, 403);
+    return json({ visits: await readVisits() });
+  }
+  if (request.method === "POST") {
+    let payload;
+    try { payload = await request.json(); } catch { return json({ error: "invalid-json" }, 400); }
+    const visitorId = String(payload.visitorId || "");
+    if (!/^[a-f0-9-]{20,64}$/i.test(visitorId)) return json({ error: "invalid-visitor-id" }, 400);
+    const rawPath = String(payload.path || "/").slice(0, 120);
+    const path = rawPath.replace(/[<>\u0000-\u001f]/g, "");
+    const visits = await readVisits();
+    visits.unshift({ at: Date.now(), visitorId, path });
+    await store.setJSON(VISITS_KEY, visits.slice(0, MAX_VISITS));
+    return json({ ok: true }, 201);
+  }
+  return json({ error: "method-not-allowed" }, 405);
+}
 
 export default async (request) => {
   const url = new URL(request.url);
   const method = request.method.toUpperCase();
   const fileRef = url.searchParams.get("file");
+  if (url.searchParams.get("resource") === "visits") return handleVisits(request);
 
   // Public view/download endpoint. It only returns files in the published library.
   if (method === "GET" && fileRef) {
