@@ -16,7 +16,7 @@ Không ghi mật khẩu vào mã nguồn. Khi muốn đổi mật khẩu, thay g
 
 1. Giải nén gói triển khai, đưa các tệp bên trong (đặc biệt `index.html`, `netlify.toml` và `netlify/`) vào thư mục gốc của repository Git rồi kết nối repository với Netlify.
 2. Đặt các biến môi trường nêu trên.
-3. Deploy site. Netlify sẽ cài `@netlify/blobs`, triển khai Function `docs.mjs`, và route `/api/docs`.
+3. Deploy site. Netlify sẽ cài `@netlify/blobs`, triển khai các Function `docs.mjs` và `visits.mjs`, cùng các route `/api/docs` và `/api/visits`.
 4. Mở site qua HTTPS, đăng nhập tài khoản quản trị để tải tệp lên. Không mở `index.html` trực tiếp từ máy tính vì API cần máy chủ.
 
 Thư viện lưu trữ dùng Netlify Blobs, nên danh sách/tệp sẽ tồn tại sau khi deploy mới. Các trình xem DOCX/XLSX/PPTX/PDF hiện dùng thư viện CDN như bản gốc.

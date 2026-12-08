@@ -4,7 +4,7 @@
 
 [[redirects]]
   from = "/api/visits"
-  to = "/.netlify/functions/docs?resource=visits"
+  to = "/.netlify/functions/visits"
   status = 200
   force = true
 
