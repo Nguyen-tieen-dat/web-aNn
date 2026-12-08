@@ -215,6 +215,7 @@ a{color:var(--brand);text-decoration:none}
   display:grid;place-items:center;color:var(--ink-2);flex:none;transition:.15s;
 }
 .icon-btn:hover{background:var(--surface-2);border-color:var(--line);color:var(--brand)}
+.icon-btn[hidden]{display:none!important}
 .icon-btn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .icon-btn .bars{display:grid;gap:4px;width:21px}
 .icon-btn .bars i{display:block;height:2.4px;border-radius:2px;background:currentColor;transition:.2s}
@@ -1035,6 +1036,7 @@ select.select option{background:var(--surface);color:var(--ink)}
       <span class="hide-xs">Trang chủ</span>
     </button>
     <span class="sep hide-xs" aria-hidden="true"></span>
+    <button class="icon-btn" id="visitsBtn" type="button" hidden aria-label="Nhật ký truy cập" title="Nhật ký truy cập"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></button>
     <button class="admin-pill" id="adminPill" type="button" title="Đăng nhập quản trị">
       <span class="dot" aria-hidden="true"></span><span class="tx" id="adminTx">Quản trị</span>
     </button>
@@ -1053,7 +1055,7 @@ select.select option{background:var(--surface);color:var(--ink)}
   <div class="wrap foot-in">
     <div>
       <b style="color:var(--ink);font-size:.92rem">Học Tập Cấp 2</b>
-      <div style="margin-top:3px">Tài liệu STEAM &amp; Giáo dục phát triển bền vững cho lớp 6, 7, 8, 9.</div>
+      <div style="margin-top:3px">Tài liệu STEAM &amp; Giáo dục phát triển bền vững cho lớp 6, 7, 8, 9.</div><div style="margin-top:7px;font-size:.76rem">Nhật ký ứng dụng ghi nhận thời gian, trang và mã phiên ẩn danh; không lưu IP hay tên thật.</div>
     </div>
     <div class="foot-tags">
       <span class="chip">PDF</span><span class="chip">Word</span><span class="chip">Excel</span><span class="chip">PowerPoint</span><span class="chip">Video</span>
@@ -1116,6 +1118,25 @@ select.select option{background:var(--surface);color:var(--ink)}
     <div class="pop-f">
       <button class="btn ghost" type="button" data-close="loginOv">Hủy</button>
       <button class="btn primary" type="button" id="loginGo">Đăng nhập</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= NHẬT KÝ TRUY CẬP (ADMIN) ================= -->
+<div class="ov" id="visitsOv" data-layer="2" role="dialog" aria-modal="true" aria-labelledby="visitsTitle">
+  <div class="pop" role="document">
+    <div class="pop-h">
+      <div class="grow"><h2 id="visitsTitle">Nhật ký truy cập</h2><p>Thời gian, trang đã mở và mã phiên ẩn danh.</p></div>
+      <button class="pop-x" type="button" data-close="visitsOv" aria-label="Đóng">✕</button>
+    </div>
+    <div class="pop-b">
+      <p class="hint" style="margin-bottom:12px">Ứng dụng không lưu tên thật hoặc IP. Nhật ký được lưu tối đa 90 ngày và 2.000 lượt gần nhất.</p>
+      <div id="visitsStatus" class="muted" style="margin-bottom:10px" aria-live="polite">Đang tải…</div>
+      <div id="visitsList" style="display:grid;gap:8px;max-height:52vh;overflow:auto"></div>
+    </div>
+    <div class="pop-f">
+      <button class="btn ghost" type="button" data-close="visitsOv">Đóng</button>
+      <button class="btn primary" type="button" id="visitsRefresh">↻ Làm mới</button>
     </div>
   </div>
 </div>
@@ -1409,6 +1430,15 @@ const API = {
     const j = await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
     return j.doc;
+  },
+  async visits(){
+    const r = await fetch("/api/visits", {
+      cache:"no-store",
+      headers:{"accept":"application/json","x-admin-key":state.admin,"x-admin-user":state.username || "admin"}
+    });
+    const j = await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(j.error || ("HTTP " + r.status));
+    return Array.isArray(j.visits) ? j.visits : [];
   },
   async checkAdmin(){
     // Gọi thử 1 thao tác quản trị rỗng để xác thực khoá: PATCH với ref rỗng sẽ trả 400 nếu khoá đúng, 403 nếu sai.
@@ -2337,6 +2367,8 @@ $("#admUser").addEventListener("keydown", e => { if(e.key === "Enter") $("#admPw
 
 function updateAdminPill(){
   const pill = $("#adminPill"), tx = $("#adminTx"), dot = pill.querySelector(".dot");
+  const visits = $("#visitsBtn");
+  if(visits) visits.hidden = !isAdmin();
   if(isAdmin()){
     pill.style.background = "var(--green-soft)";
     pill.title = "Đang là quản trị viên — bấm để đăng xuất";
@@ -2411,12 +2443,64 @@ $("#reqGo").onclick = () => {
   }
 })();
 
+/* ---------------- NHẬT KÝ TRUY CẬP ẨN DANH ---------------- */
+let lastTrackedRoute = "";
+let fallbackVisitorId = "";
+function newVisitorId(){
+  if(window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  if(window.crypto && crypto.getRandomValues) crypto.getRandomValues(bytes);
+  else for(let i=0;i<bytes.length;i++) bytes[i] = Math.floor(Math.random()*256);
+  return Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
+}
+function visitorSessionId(){
+  try{
+    let id = sessionStorage.getItem("hc2:visitor-session");
+    if(!id){ id = newVisitorId(); sessionStorage.setItem("hc2:visitor-session", id); }
+    return id;
+  }catch(e){ if(!fallbackVisitorId) fallbackVisitorId = newVisitorId(); return fallbackVisitorId; }
+}
+function recordVisit(){
+  const routeKey = location.pathname + (location.hash || "#/");
+  if(routeKey === lastTrackedRoute) return;
+  lastTrackedRoute = routeKey;
+  fetch("/api/visits", {
+    method:"POST", keepalive:true,
+    headers:{"content-type":"application/json"},
+    body:JSON.stringify({visitorId:visitorSessionId(), path:routeKey})
+  }).catch(()=>{});
+}
+async function loadVisitLog(){
+  const status = $("#visitsStatus"), box = $("#visitsList");
+  if(!isAdmin() || !status || !box) return;
+  status.textContent = "Đang tải nhật ký…";
+  box.innerHTML = "";
+  try{
+    const visits = await API.visits();
+    status.textContent = visits.length + " lượt ghi nhận (mới nhất trước)";
+    if(!visits.length){ box.innerHTML = '<div class="empty"><div class="em-ic">🕒</div><b>Chưa có lượt truy cập</b><p>Nhật ký sẽ xuất hiện khi có người mở trang.</p></div>'; return; }
+    box.innerHTML = visits.map(v => {
+      const when = new Date(v.at).toLocaleString("vi-VN", {dateStyle:"short", timeStyle:"short"});
+      return '<article style="padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><b style="display:block;font-size:.9rem">' + esc(when) + '</b><span class="muted" style="font-size:.8rem">Mã phiên ' + esc(String(v.visitorId||"").slice(0,8)) + ' · Trang ' + esc(v.path || "/") + '</span></article>';
+    }).join("");
+  }catch(e){
+    status.textContent = "Không tải được nhật ký: " + (e.message || "lỗi kết nối");
+  }
+}
+$("#visitsBtn").onclick = () => {
+  if(!isAdmin()) return;
+  openOv("visitsOv");
+  loadVisitLog();
+};
+$("#visitsRefresh").onclick = loadVisitLog;
+
 /* ---------------- ROUTER ---------------- */
 function go(hash){
   if(location.hash === hash){ route(); return; }
   location.hash = hash;
 }
 function route(){
+  recordVisit();
   const h = (location.hash || "#/").replace(/^#\/?/, "");
   const parts = h.split("/").filter(Boolean);
   closeAllOv();

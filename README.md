@@ -7,6 +7,7 @@ Bản này đã bỏ toàn bộ danh sách tài liệu mẫu. Tài liệu đư�
 Tạo các biến môi trường trong **Netlify → Site configuration → Environment variables**:
 
 - `ADMIN_USERNAME` = `admin`
+- `ADMIN_KEY` = giá trị bí mật mạnh do bạn tự chọn (không ghi giá trị này vào GitHub hoặc bất kỳ tệp nào trong repository)
 - `DOCS_MAX_BYTES` = `5242880` (tuỳ chọn; mặc định 5 MiB, để dưới giới hạn request của Functions)
 
 Không ghi mật khẩu vào mã nguồn. Khi muốn đổi mật khẩu, thay giá trị `ADMIN_KEY` trên Netlify rồi deploy lại. Tên đăng nhập có thể đổi bằng `ADMIN_USERNAME`.
@@ -19,6 +20,10 @@ Không ghi mật khẩu vào mã nguồn. Khi muốn đổi mật khẩu, thay g
 4. Mở site qua HTTPS, đăng nhập tài khoản quản trị để tải tệp lên. Không mở `index.html` trực tiếp từ máy tính vì API cần máy chủ.
 
 Thư viện lưu trữ dùng Netlify Blobs, nên danh sách/tệp sẽ tồn tại sau khi deploy mới. Các trình xem DOCX/XLSX/PPTX/PDF hiện dùng thư viện CDN như bản gốc.
+
+## Nhật ký truy cập
+
+Sau khi cập nhật phiên bản này, ứng dụng ghi lại thời điểm, trang được mở và mã phiên ngẫu nhiên lưu trong session của trình duyệt. Không thu thập tên thật hoặc IP trong nhật ký ứng dụng. Quản trị viên đăng nhập rồi bấm biểu tượng đồng hồ trên thanh đầu trang để xem. Nhật ký tự giữ tối đa 90 ngày và 2.000 lượt gần nhất.
 
 ## Quyền và giới hạn
 

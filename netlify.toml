@@ -3,6 +3,12 @@
   functions = "netlify/functions"
 
 [[redirects]]
+  from = "/api/visits"
+  to = "/.netlify/functions/docs?resource=visits"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/api/docs"
   to = "/.netlify/functions/docs"
   status = 200
